@@ -1,0 +1,6 @@
+#!/bin/sh
+xset s off
+xset s noblank
+xset -dpms || true
+openbox &
+exec python3 /opt/jr-control/jr_control.py

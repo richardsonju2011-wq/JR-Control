@@ -1,0 +1,30 @@
+name: Build and test JR Control
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  iso:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check source
+        run: |
+          PYTHONPATH=src python3 -m unittest discover -s tests -v
+          python3 -m compileall -q src
+          bash -n build.sh
+          for f in config/hooks/live/*.hook.chroot config/includes.chroot/usr/local/bin/*; do sh -n "$f"; done
+      - name: Build Debian live USB
+        run: docker run --rm --privileged -v "$PWD:/work" -w /work debian:trixie bash build.sh
+      - name: Record image checksum and layout
+        run: |
+          (cd dist && sha256sum -c SHA256SUMS)
+          ls -lh dist/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: JR-Control-BARLA-001
+          path: dist/
+          if-no-files-found: error

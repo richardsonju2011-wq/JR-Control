@@ -1,0 +1,9 @@
+[Unit]
+Description=Set panel brightness to supported maximum
+After=systemd-udev-trigger.service
+Before=display-manager.service
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/jr-brightness
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,6 @@
+#!/bin/sh
+set -eu
+for d in /sys/class/backlight/*; do
+    [ -r "$d/max_brightness" ] && [ -w "$d/brightness" ] || continue
+    cat "$d/max_brightness" > "$d/brightness" || true
+done
