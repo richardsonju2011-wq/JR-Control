@@ -1,0 +1,9 @@
+[Unit]
+Description=Report JR Control graphical session readiness
+After=display-manager.service
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/jr-ui-check
+StandardOutput=journal+console
+[Install]
+WantedBy=graphical.target

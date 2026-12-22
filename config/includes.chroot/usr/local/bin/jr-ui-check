@@ -1,0 +1,12 @@
+#!/bin/sh
+set -eu
+for n in $(seq 1 90); do
+    # Require the UI's own startup marker in the LightDM session log.
+    if grep -qs 'JR_CONTROL_UI_READY' /home/jr/jr-control-session.log; then
+        echo JR_CONTROL_GRAPHICAL_SESSION_READY
+        exit 0
+    fi
+    sleep 2
+done
+echo JR_CONTROL_GRAPHICAL_SESSION_NOT_CONFIRMED
+exit 1

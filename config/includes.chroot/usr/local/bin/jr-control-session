@@ -3,4 +3,4 @@ xset s off
 xset s noblank
 xset -dpms || true
 openbox &
-exec python3 /opt/jr-control/jr_control.py
+exec python3 -u /opt/jr-control/jr_control.py > "$HOME/jr-control-session.log" 2>&1

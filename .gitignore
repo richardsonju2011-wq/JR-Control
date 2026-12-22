@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+dist/
+live-image-*.iso
+.cache/
+chroot/
+binary/

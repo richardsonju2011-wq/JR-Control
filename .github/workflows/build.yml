@@ -17,12 +17,45 @@ jobs:
           python3 -m compileall -q src
           bash -n build.sh
           for f in config/hooks/live/*.hook.chroot config/includes.chroot/usr/local/bin/*; do sh -n "$f"; done
+      - name: Verify D-Bus declarations and graphical startup
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y python3-dbus python3-gi python3-tk dbus-x11 xvfb xauth
+          PYTHONPATH=src dbus-run-session -- /usr/bin/python3 -m unittest discover -s tests -v
+          set +e
+          timeout 10s xvfb-run -a /usr/bin/python3 -u src/jr_control.py > ui-smoke.log 2>&1
+          result=$?
+          set -e
+          cat ui-smoke.log
+          test "$result" = 124
+          grep -q JR_CONTROL_UI_READY ui-smoke.log
       - name: Build Debian live USB
         run: docker run --rm --privileged -v "$PWD:/work" -w /work debian:trixie bash build.sh
       - name: Record image checksum and layout
         run: |
           (cd dist && sha256sum -c SHA256SUMS)
           ls -lh dist/
+      - name: Install UEFI boot emulator
+        run: sudo apt-get update && sudo apt-get install -y qemu-system-x86 ovmf
+      - name: Verify graphical live boot over serial (no attached disks)
+        run: |
+          mkdir -p evidence
+          cp /usr/share/OVMF/OVMF_VARS_4M.fd /tmp/jr-vars.fd
+          qemu-system-x86_64 -machine q35 -accel tcg -cpu max -smp 2 -m 4096 -nic none -vga std -display none -drive if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd -drive if=pflash,format=raw,file=/tmp/jr-vars.fd -cdrom dist/JR-Control-BARLA-001.iso -boot d -serial file:evidence/serial.log -monitor none -daemonize -pidfile /tmp/jr-qemu.pid
+          trap 'kill "$(cat /tmp/jr-qemu.pid)" || true' EXIT
+          for i in $(seq 1 120); do
+            if grep -q JR_CONTROL_GRAPHICAL_SESSION_READY evidence/serial.log; then exit 0; fi
+            if grep -q JR_CONTROL_GRAPHICAL_SESSION_NOT_CONFIRMED evidence/serial.log; then break; fi
+            sleep 3
+          done
+          cat evidence/serial.log
+          exit 1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: JR-Control-boot-evidence
+          path: evidence/
+          if-no-files-found: warn
       - uses: actions/upload-artifact@v4
         with:
           name: JR-Control-BARLA-001
